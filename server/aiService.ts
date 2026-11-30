@@ -69,7 +69,7 @@ export interface AnalysisResponsePayload {
   simulatedTimestamp: string;
 }
 
-export const PROMPT_VERSION = 'v2.2_balanced_bidirectional';
+export const PROMPT_VERSION = 'v2.3_trend_tp_unblocked';
 
 // In-memory cache by full context key for strict consistency & isolation
 const analysisCache = new Map<string, AnalysisResponsePayload>();
@@ -647,16 +647,6 @@ export function evaluateStrategySelection(
         if (chartRead.nearestResistance > entry && chartRead.nearestResistance < takeProfit1) {
           waitFor = `⚠️ Diqqat: eng yaqin qarshilik darajasi ${chartRead.nearestResistance} — TP1 (${takeProfit1}) ga yetmasdan turibdi. Ehtiyot bo'ling.`;
         }
-
-        const minRange = chartRead.visiblePriceRange.min;
-        const maxRange = chartRead.visiblePriceRange.max;
-        if (minRange > 0 && maxRange > minRange) {
-          const span = maxRange - minRange;
-          if (takeProfit1 > maxRange + 0.50 * span) {
-            signal = 'WAIT';
-            waitFor = `Stop-loss keng bo'lgani sababli TP1 (1:2 = ${takeProfit1}) grafik shkalasidan (+50%) tashqariga chiqib ketdi.`;
-          }
-        }
       }
     } else if (signal === 'SELL') {
       // SELL Direction: Stop Loss MUST be strictly above entry
@@ -675,16 +665,6 @@ export function evaluateStrategySelection(
 
         if (chartRead.nearestSupport > 0 && chartRead.nearestSupport < entry && chartRead.nearestSupport > takeProfit1) {
           waitFor = `⚠️ Diqqat: eng yaqin qo'llab-quvvatlash darajasi ${chartRead.nearestSupport} — TP1 (${takeProfit1}) ga yetmasdan turibdi. Ehtiyot bo'ling.`;
-        }
-
-        const minRange = chartRead.visiblePriceRange.min;
-        const maxRange = chartRead.visiblePriceRange.max;
-        if (minRange > 0 && maxRange > minRange) {
-          const span = maxRange - minRange;
-          if (takeProfit1 < minRange - 0.50 * span) {
-            signal = 'WAIT';
-            waitFor = `Stop-loss keng bo'lgani sababli TP1 (1:2 = ${takeProfit1}) grafik shkalasidan (-50%) tashqariga chiqib ketdi.`;
-          }
         }
       }
     }

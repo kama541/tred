@@ -253,4 +253,49 @@ console.log('=== RUNNING DIRECTION & RR LOGIC UNIT TESTS ===');
   console.log('✓ Test 5 Passed: Trend bonus (+10) and counter-trend penalty (-15) successfully applied.');
 }
 
-console.log('\nALL 5 DIRECTION & RR LOGIC UNIT TESTS PASSED SUCCESSFULLY! ✓\n');
+// Test 6: Trend setup with TP1 outside visible range must remain SELL/BUY (not blocked into WAIT)
+{
+  const mockParsed = {
+    chartRead: {
+      symbol: 'EUR/USD',
+      timeframe: '15m',
+      readable: true,
+      visiblePriceAxis: [1.088, 1.090, 1.092],
+      lastVisiblePrice: 1.08900,
+      visiblePriceRange: { min: 1.08800, max: 1.09200 }, // span = 0.00400
+      trendDirection: 'Bearish',
+      upColor: 'Green',
+      downColor: 'Red',
+      lastSwingHigh: 1.09100,
+      lastSwingLow: 1.08850,
+      nearestSupport: 0,
+      nearestResistance: 1.09100,
+      approxCandleRange: 0.00030,
+    },
+    strategyScores: [
+      {
+        strategyId: 'resistance_supply_rejection',
+        conditionsMet: ['Lower Highs', 'Bearish continuation'],
+        conditionsNotMet: [],
+        score: 80,
+        direction: 'SELL',
+        avoidApplies: false,
+        reason: 'Bearish trend rejection',
+      },
+    ],
+    proposedTrade: {
+      entry: 1.08900,
+      stopLoss: 1.09100, // R = 0.00200
+    },
+  };
+
+  const res = evaluateStrategySelection(mockParsed as any);
+  // TP1 = 1.08900 - 2 * 0.00200 = 1.08500. This is below minRange (1.08800) and below minRange - 0.5*span (1.08600).
+  // It MUST NOT be cancelled into WAIT!
+  assert.strictEqual(res.signal, 'SELL', 'Signal must remain SELL even if TP1 targets new low beyond chart');
+  assert.strictEqual(res.tradeLevels.takeProfit1, 1.08500, 'TP1 must be exactly 1.08500');
+  assert.strictEqual(res.tradeLevels.takeProfit2, 1.08300, 'TP2 must be exactly 1.08300');
+  console.log('✓ Test 6 Passed: Trend setup with TP1 outside visible range preserves SELL signal (NOT cancelled into WAIT).');
+}
+
+console.log('\nALL 6 DIRECTION & RR LOGIC UNIT TESTS PASSED SUCCESSFULLY! ✓\n');

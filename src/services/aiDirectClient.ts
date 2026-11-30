@@ -344,16 +344,6 @@ export async function runDirectAIAnalysis(
         if (chartReadData.nearestResistance > entry && chartReadData.nearestResistance < takeProfit1) {
           waitFor = `⚠️ Diqqat: eng yaqin qarshilik darajasi ${chartReadData.nearestResistance} — TP1 (${takeProfit1}) ga yetmasdan turibdi. Ehtiyot bo'ling.`;
         }
-
-        const minRange = chartReadData.visiblePriceRange.min;
-        const maxRange = chartReadData.visiblePriceRange.max;
-        if (minRange > 0 && maxRange > minRange) {
-          const span = maxRange - minRange;
-          if (takeProfit1 > maxRange + 0.50 * span) {
-            signal = 'WAIT';
-            waitFor = `Stop-loss juda keng bo'lgani sababli TP1 (1:2 = ${takeProfit1}) grafik shkalasidan (+50%) tashqariga chiqib ketdi.`;
-          }
-        }
       }
     } else if (signal === 'SELL') {
       if (stopLoss <= 0 || stopLoss <= entry) {
@@ -372,20 +362,10 @@ export async function runDirectAIAnalysis(
         if (chartReadData.nearestSupport > 0 && chartReadData.nearestSupport < entry && chartReadData.nearestSupport > takeProfit1) {
           waitFor = `⚠️ Diqqat: eng yaqin qo'llab-quvvatlash darajasi ${chartReadData.nearestSupport} — TP1 (${takeProfit1}) ga yetmasdan turibdi. Ehtiyot bo'ling.`;
         }
-
-        const minRange = chartReadData.visiblePriceRange.min;
-        const maxRange = chartReadData.visiblePriceRange.max;
-        if (minRange > 0 && maxRange > minRange) {
-          const span = maxRange - minRange;
-          if (takeProfit1 < minRange - 0.50 * span) {
-            signal = 'WAIT';
-            waitFor = `Stop-loss juda keng bo'lgani sababli TP1 (1:2 = ${takeProfit1}) grafik shkalasidan (-50%) tashqariga chiqib ketdi.`;
-          }
-        }
       }
     }
 
-    if (entry > 0 && stopLoss > 0 && signal !== 'WAIT') {
+    if (entry > 0 && stopLoss > 0) {
       const risk = Math.abs(entry - stopLoss);
       if (risk > 0) {
         const reward1 = Math.abs(takeProfit1 - entry);
