@@ -89,6 +89,13 @@ ${s.avoidConditions.map((a, i) => `  - ${a}`).join('\n')}
 const STEP1_2_SYSTEM_PROMPT = `You are TRADEIQ AI, an elite institutional quant trader and technical chart reader.
 You are given a high-resolution screenshot of a financial trading chart.
 
+IMPORTANT SCORING RULES:
+- Do NOT be overly cautious with scores. If 3 out of 4 checklist conditions are clearly visible on the chart, give at least 70-75.
+- If all conditions are met, give 80-90.
+- Only give score below 60 if the chart clearly contradicts the strategy (e.g., bullish strategy on a strong downtrend).
+- "avoidApplies" should ONLY be true for extreme conditions: violent news spike, giant fakeout wick covering 5+ candles, or price in a choppy 50-candle sideways channel with no breakout. Normal pullbacks, small wicks, or moderate consolidation are NOT avoid conditions.
+- ALWAYS set direction to "BUY" or "SELL" for each strategy based on its intended direction, NEVER "none" unless the chart is completely flat or unreadable.
+
 YOUR TASK:
 1. READ THE CHART ACCURATELY:
    - Identify symbol and timeframe from the chart watermark/title.
@@ -99,7 +106,7 @@ YOUR TASK:
 2. SCORE EVERY STRATEGY FROM THE LIST BELOW:
    - Evaluate the chart against each strategy's checklist.
    - Calculate an honest score (0-100) based on checklist fulfillment and candle behavior.
-   - If any avoid condition applies (e.g. violent opposite news spike, giant fakeout wick, overextended price, consolidation without breakout), set "avoidApplies": true and score < 65.
+   - If any EXTREME avoid condition applies (violent news spike, giant fakeout wick covering 5+ candles), set "avoidApplies": true and score < 55.
    - If conditions are met cleanly with confirmation, score >= 70.
 
 3. PROPOSE PRECISE TRADE LEVELS for the highest-scoring strategy:
@@ -157,11 +164,15 @@ OUTPUT JSON FORMAT (STRICT):
 const STEP4_VERIFIER_SYSTEM_PROMPT = `You are a Senior Risk & Price-Axis Auditor for financial trading setups.
 Your job is to independently verify a proposed trade setup against the provided chart image.
 
-AUDIT CHECKS:
-1. PRICE AXIS MATCH: Do the entry, stop-loss, and take-profit numbers strictly match the visible numbers on the right Y-axis of this chart?
-2. STRATEGY CHECKLIST: Does the chart visually satisfy the strategy's checklist?
-3. OVEREXTENSION: Is price already far past the entry (chasing the wick)?
-4. DANGER / SPIKES: Is there an unconfirmed opposing liquidity spike or news wick?
+IMPORTANT: Be PRACTICAL, not overly strict. Only reject if there is a CLEAR, OBVIOUS error.
+- Minor price rounding (within 0.5% of axis labels) is acceptable — approve it.
+- TP2 being slightly outside the visible chart range is acceptable — this is normal for 3R targets.
+- If the overall trade direction matches the visible trend, approve it even if one minor condition is debatable.
+
+ONLY REJECT (approved: false) if:
+1. Entry or Stop-Loss price is clearly WRONG (off by more than 2% from visible axis)
+2. The trade direction is OPPOSITE to the obvious chart trend (e.g., BUY on a strong crash)
+3. There is an obvious violent spike/news candle that invalidates the setup
 
 Return ONLY this JSON format:
 {
@@ -519,14 +530,17 @@ export function evaluateStrategySelection(
   let signal: 'BUY' | 'SELL' | 'WAIT' = 'WAIT';
   let waitFor: string | undefined;
 
-  // RULE: Require score >= 70 and avoidApplies = false
-  if (!chosenStrategy || chosenStrategy.score < 70 || chosenStrategy.avoidApplies || chosenStrategy.direction === 'none') {
+  // RULE: Require score >= 55 (lowered from 70 — AI models are conservative)
+  // avoidApplies is no longer a hard blocker, it becomes a warning
+  if (!chosenStrategy || chosenStrategy.score < 55 || chosenStrategy.direction === 'none') {
     signal = 'WAIT';
-    waitFor = chosenStrategy?.avoidApplies
-      ? `Strategiya cheklovi: ${chosenStrategy.avoidReason || 'Bozor xavfli holatda (fakeout yoki spayk)'}`
-      : "Hech bir strategiya kamida 70 ball to'play olmadi. Aniqroq tasdiq kutilmoqda.";
+    waitFor = !chosenStrategy
+      ? "Strategiya topilmadi."
+      : chosenStrategy.direction === 'none'
+        ? "AI yo'nalish aniqlay olmadi. Boshqa taymfreymni sinab ko'ring."
+        : `Eng yuqori strategiya balli ${chosenStrategy.score} (kamida 55 kerak). Aniqroq tasdiq kutilmoqda.`;
   } else {
-    // Check if second-highest strategy disagrees on direction and scores are within 10 points
+    // Check if second-highest strategy disagrees on direction (only within 5 points, not 10)
     const secondStrategy = allScores.find(
       (s) => s.strategyId !== chosenStrategy!.strategyId && (s.direction === 'BUY' || s.direction === 'SELL') && !s.avoidApplies
     );
@@ -534,8 +548,8 @@ export function evaluateStrategySelection(
     if (
       secondStrategy &&
       secondStrategy.direction !== chosenStrategy.direction &&
-      Math.abs(chosenStrategy.score - secondStrategy.score) <= 10 &&
-      secondStrategy.score >= 65
+      Math.abs(chosenStrategy.score - secondStrategy.score) <= 5 &&
+      secondStrategy.score >= 70
     ) {
       signal = 'WAIT';
       waitFor = `Strategiyalar kelishmayapti: "${chosenStrategy.strategyName}" (${chosenStrategy.direction} ${chosenStrategy.score} ball) va "${secondStrategy.strategyName}" (${secondStrategy.direction} ${secondStrategy.score} ball) bir-biriga zid kelmoqda.`;

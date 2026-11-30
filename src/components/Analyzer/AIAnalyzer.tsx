@@ -181,7 +181,7 @@ export const AIAnalyzer: React.FC<AIAnalyzerProps> = ({
           try {
             const reconstructedFile = dataURLtoFile(saved.previewUrl, saved.fileName || 'active-chart.jpg');
             setSelectedFile(reconstructedFile);
-          } catch (_) {}
+          } catch (_) { }
         }
         if (saved.symbol) setSymbol(saved.symbol);
         if (saved.timeframe) setTimeframe(saved.timeframe);
@@ -246,7 +246,7 @@ export const AIAnalyzer: React.FC<AIAnalyzerProps> = ({
         const parsed = JSON.parse(userSettings);
         return parsed.openaiApiKey || parsed.geminiApiKey || '';
       }
-    } catch (_) {}
+    } catch (_) { }
     return '';
   };
 
@@ -295,7 +295,7 @@ export const AIAnalyzer: React.FC<AIAnalyzerProps> = ({
     setErrorMsg(null);
     try {
       localStorage.removeItem(ACTIVE_ANALYSIS_STORAGE_KEY);
-    } catch (_) {}
+    } catch (_) { }
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -305,7 +305,7 @@ export const AIAnalyzer: React.FC<AIAnalyzerProps> = ({
       try {
         fileToUpload = dataURLtoFile(previewUrl, 'active-chart.jpg');
         setSelectedFile(fileToUpload);
-      } catch (_) {}
+      } catch (_) { }
     }
 
     if (!fileToUpload) {
@@ -398,8 +398,8 @@ export const AIAnalyzer: React.FC<AIAnalyzerProps> = ({
         result.signal === 'BUY'
           ? 'BUY'
           : result.signal === 'SELL'
-          ? 'SELL'
-          : 'KUTING';
+            ? 'SELL'
+            : 'KUTING';
 
       const initialChat: ChatMessage[] = [
         {
@@ -570,11 +570,10 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
           onDragOver={(e) => e.preventDefault()}
           onDrop={handleDrop}
           onClick={() => !previewUrl && fileInputRef.current?.click()}
-          className={`relative w-full rounded-2xl border-2 transition-all overflow-hidden ${
-            previewUrl
+          className={`relative w-full rounded-2xl border-2 transition-all overflow-hidden ${previewUrl
               ? 'border-[#1E293B] bg-[#0A0E17]'
               : 'border-dashed border-[#1E293B] hover:border-emerald-500/50 bg-[#0A0E17]/80 hover:bg-[#0E1524]/60 cursor-pointer min-h-[360px] sm:min-h-[420px] flex flex-col items-center justify-center p-8'
-          }`}
+            }`}
         >
           <input
             type="file"
@@ -713,11 +712,10 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
               <button
                 type="button"
                 onClick={() => setSelectedStrategyId('auto')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all ${
-                  selectedStrategyId === 'auto'
+                className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all ${selectedStrategyId === 'auto'
                     ? 'bg-emerald-500 text-[#07090E] shadow-sm'
                     : 'bg-[#121927] text-slate-400 hover:text-white border border-[#202D44]'
-                }`}
+                  }`}
               >
                 ⚡ Avto (Tavsiya etiladi)
               </button>
@@ -726,11 +724,10 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                   key={strat.id}
                   type="button"
                   onClick={() => setSelectedStrategyId(strat.id)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-mono font-medium transition-all ${
-                    selectedStrategyId === strat.id
+                  className={`px-2.5 py-1 rounded-lg text-xs font-mono font-medium transition-all ${selectedStrategyId === strat.id
                       ? 'bg-sky-500 text-white font-bold shadow-sm'
                       : 'bg-[#121927] text-slate-400 hover:text-white border border-[#202D44]'
-                  }`}
+                    }`}
                 >
                   {strat.uzbekName}
                 </button>
@@ -797,11 +794,10 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
           <button
             onClick={triggerAnalysis}
             disabled={isAnalyzing}
-            className={`px-6 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shrink-0 ${
-              isAnalyzing
+            className={`px-6 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shrink-0 ${isAnalyzing
                 ? 'bg-[#151E2E] text-slate-400 cursor-not-allowed'
                 : 'bg-emerald-500 hover:bg-emerald-400 text-[#07090E] shadow-emerald-500/20 active:scale-[0.98]'
-            }`}
+              }`}
           >
             {isAnalyzing ? (
               <>
@@ -826,15 +822,14 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                 key={side}
                 type="button"
                 onClick={() => setMyActivePosition(side)}
-                className={`px-2.5 py-1 rounded text-[11px] font-bold transition-all ${
-                  myActivePosition === side
+                className={`px-2.5 py-1 rounded text-[11px] font-bold transition-all ${myActivePosition === side
                     ? side === 'BUY'
                       ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
                       : side === 'SELL'
-                      ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
-                      : 'bg-slate-700 text-white'
+                        ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
+                        : 'bg-slate-700 text-white'
                     : 'text-slate-500 hover:text-slate-300'
-                }`}
+                  }`}
               >
                 {side === 'NONE' ? "Yo'q" : side === 'BUY' ? '🟢 BUY ochganman' : '🔴 SELL ochganman'}
               </button>
@@ -879,11 +874,10 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                   key={b}
                   type="button"
                   onClick={() => handleUpdateBalance(b)}
-                  className={`px-2 py-0.5 rounded text-[10px] transition-colors ${
-                    userBalance === b
+                  className={`px-2 py-0.5 rounded text-[10px] transition-colors ${userBalance === b
                       ? 'bg-sky-500/20 text-sky-400 border border-sky-500/40 font-bold'
                       : 'bg-[#0E1524] text-slate-400 hover:text-white border border-[#1A2538]'
-                  }`}
+                    }`}
                 >
                   ${b >= 1000 ? `${b / 1000}k` : b}
                 </button>
@@ -899,11 +893,10 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                   key={r}
                   type="button"
                   onClick={() => handleUpdateRisk(r)}
-                  className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors ${
-                    riskPercent === r
+                  className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors ${riskPercent === r
                       ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
                       : 'bg-[#0E1524] text-slate-400 hover:text-white border border-[#1A2538]'
-                  }`}
+                    }`}
                 >
                   {r}%
                 </button>
@@ -971,13 +964,12 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
           {/* Header Card: Symbol, Scenario, Confidence Score & Action CTA */}
           <div className="p-6 rounded-2xl bg-[#090D15] border border-[#1B2436] space-y-5 shadow-2xl relative overflow-hidden">
             <div
-              className={`absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none opacity-20 ${
-                analysisResult.marketDirection === 'Bullish'
+              className={`absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none opacity-20 ${analysisResult.marketDirection === 'Bullish'
                   ? 'bg-emerald-500'
                   : analysisResult.marketDirection === 'Bearish'
-                  ? 'bg-rose-500'
-                  : 'bg-amber-500'
-              }`}
+                    ? 'bg-rose-500'
+                    : 'bg-amber-500'
+                }`}
             />
 
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1B2436] pb-4">
@@ -991,13 +983,12 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
 
                 {/* Scenario Pill */}
                 <div
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
-                    analysisResult.signal === 'BUY' || (analysisResult.marketDirection === 'Bullish' && analysisResult.signal !== 'WAIT')
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${analysisResult.signal === 'BUY' || (analysisResult.marketDirection === 'Bullish' && analysisResult.signal !== 'WAIT')
                       ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
                       : analysisResult.signal === 'SELL' || (analysisResult.marketDirection === 'Bearish' && analysisResult.signal !== 'WAIT')
-                      ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
-                      : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-                  }`}
+                        ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                        : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                    }`}
                 >
                   {analysisResult.signal === 'BUY' ? (
                     <TrendingUp className="w-3.5 h-3.5" />
@@ -1010,8 +1001,8 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                     {analysisResult.signal === 'BUY'
                       ? 'BUY Ssenariy'
                       : analysisResult.signal === 'SELL'
-                      ? 'SELL Ssenariy'
-                      : 'KUTISH / PULLBACK REJA'}
+                        ? 'SELL Ssenariy'
+                        : 'KUTISH / PULLBACK REJA'}
                   </span>
                 </div>
               </div>
@@ -1023,13 +1014,12 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                   <div className="flex items-center gap-1.5">
                     <div className="w-12 bg-slate-800 rounded-full h-2 overflow-hidden">
                       <div
-                        className={`h-full rounded-full ${
-                          analysisResult.confidenceScore > 75
+                        className={`h-full rounded-full ${analysisResult.confidenceScore > 75
                             ? 'bg-emerald-400'
                             : analysisResult.confidenceScore > 55
-                            ? 'bg-amber-400'
-                            : 'bg-rose-400'
-                        }`}
+                              ? 'bg-amber-400'
+                              : 'bg-rose-400'
+                          }`}
                         style={{ width: `${analysisResult.confidenceScore}%` }}
                       />
                     </div>
@@ -1160,22 +1150,20 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                     {analysisResult.allStrategyScores.map((strat) => (
                       <div
                         key={strat.strategyId}
-                        className={`p-3 rounded-lg border flex flex-wrap items-center justify-between gap-3 text-xs font-mono transition-colors ${
-                          strat.strategyId === analysisResult.chosenStrategy?.strategyId
+                        className={`p-3 rounded-lg border flex flex-wrap items-center justify-between gap-3 text-xs font-mono transition-colors ${strat.strategyId === analysisResult.chosenStrategy?.strategyId
                             ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200'
                             : 'bg-[#0E1522] border-[#1E293B] text-slate-300'
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center gap-2.5">
                           <span className="font-bold text-white">{strat.strategyName}</span>
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                              strat.direction === 'BUY'
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${strat.direction === 'BUY'
                                 ? 'bg-emerald-500/20 text-emerald-400'
                                 : strat.direction === 'SELL'
-                                ? 'bg-rose-500/20 text-rose-400'
-                                : 'bg-slate-800 text-slate-400'
-                            }`}
+                                  ? 'bg-rose-500/20 text-rose-400'
+                                  : 'bg-slate-800 text-slate-400'
+                              }`}
                           >
                             {strat.direction.toUpperCase()}
                           </span>
@@ -1188,13 +1176,12 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                         <div className="flex items-center gap-3">
                           <span className="text-slate-400 text-[11px] max-w-md truncate">{strat.reason}</span>
                           <span
-                            className={`px-2.5 py-0.5 rounded font-bold text-xs ${
-                              strat.score >= 70
+                            className={`px-2.5 py-0.5 rounded font-bold text-xs ${strat.score >= 70
                                 ? 'text-emerald-400 bg-emerald-500/15'
                                 : strat.score >= 50
-                                ? 'text-amber-400 bg-amber-500/15'
-                                : 'text-slate-500 bg-slate-800'
-                            }`}
+                                  ? 'text-amber-400 bg-amber-500/15'
+                                  : 'text-slate-500 bg-slate-800'
+                              }`}
                           >
                             {strat.score} ball
                           </span>
@@ -1224,26 +1211,24 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
             {/* Active Open Trade Advice Box (if user has open position on chart or input) */}
             {analysisResult.activeTradeAdvice && analysisResult.activeTradeAdvice.detected && (
               <div
-                className={`p-4 rounded-xl border space-y-2.5 transition-all ${
-                  analysisResult.activeTradeAdvice.action === 'CLOSE_EARLY'
+                className={`p-4 rounded-xl border space-y-2.5 transition-all ${analysisResult.activeTradeAdvice.action === 'CLOSE_EARLY'
                     ? 'bg-rose-500/10 border-rose-500/40 text-rose-200'
                     : analysisResult.activeTradeAdvice.action === 'MOVE_SL_BREAKEVEN'
-                    ? 'bg-amber-500/10 border-amber-500/40 text-amber-200'
-                    : analysisResult.activeTradeAdvice.action === 'TAKE_PROFIT'
-                    ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200'
-                    : 'bg-sky-500/10 border-sky-500/40 text-sky-200'
-                }`}
+                      ? 'bg-amber-500/10 border-amber-500/40 text-amber-200'
+                      : analysisResult.activeTradeAdvice.action === 'TAKE_PROFIT'
+                        ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200'
+                        : 'bg-sky-500/10 border-sky-500/40 text-sky-200'
+                  }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <ShieldAlert
-                      className={`w-4 h-4 shrink-0 ${
-                        analysisResult.activeTradeAdvice.action === 'CLOSE_EARLY'
+                      className={`w-4 h-4 shrink-0 ${analysisResult.activeTradeAdvice.action === 'CLOSE_EARLY'
                           ? 'text-rose-400'
                           : analysisResult.activeTradeAdvice.action === 'MOVE_SL_BREAKEVEN'
-                          ? 'text-amber-400'
-                          : 'text-emerald-400'
-                      }`}
+                            ? 'text-amber-400'
+                            : 'text-emerald-400'
+                        }`}
                     />
                     <span className="font-mono text-xs font-bold tracking-wide uppercase">
                       Sizning Ochiq Bitimingiz: {analysisResult.activeTradeAdvice.side}
@@ -1264,10 +1249,10 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                     {analysisResult.activeTradeAdvice.action === 'CLOSE_EARLY'
                       ? '⚠️ ZARARNI QISQARTIRIB CHIQISH TAVSIYA ETILADI'
                       : analysisResult.activeTradeAdvice.action === 'MOVE_SL_BREAKEVEN'
-                      ? '🛡️ STOP-LOSSNI KIRISHGA (BREAKEVEN) SURING'
-                      : analysisResult.activeTradeAdvice.action === 'TAKE_PROFIT'
-                      ? '🎯 FOYDANI QAYD QILING (TAKE PROFIT)'
-                      : '✊ POZITSIYANI USHLAB TURING (HOLD)'}
+                        ? '🛡️ STOP-LOSSNI KIRISHGA (BREAKEVEN) SURING'
+                        : analysisResult.activeTradeAdvice.action === 'TAKE_PROFIT'
+                          ? '🎯 FOYDANI QAYD QILING (TAKE PROFIT)'
+                          : '✊ POZITSIYANI USHLAB TURING (HOLD)'}
                   </span>
                 </div>
 
@@ -1406,11 +1391,10 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                           key={b}
                           type="button"
                           onClick={() => handleUpdateBalance(b)}
-                          className={`flex-1 py-1 rounded text-[10px] transition-colors ${
-                            userBalance === b
+                          className={`flex-1 py-1 rounded text-[10px] transition-colors ${userBalance === b
                               ? 'bg-sky-500/20 text-sky-400 border border-sky-500/40 font-bold'
                               : 'bg-[#131D30] text-slate-400 hover:text-white border border-[#1F2C44]'
-                          }`}
+                            }`}
                         >
                           ${b >= 1000 ? `${b / 1000}k` : b}
                         </button>
@@ -1432,11 +1416,10 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                           key={r}
                           type="button"
                           onClick={() => handleUpdateRisk(r)}
-                          className={`flex-1 py-1.5 rounded text-xs transition-colors font-bold ${
-                            riskPercent === r
+                          className={`flex-1 py-1.5 rounded text-xs transition-colors font-bold ${riskPercent === r
                               ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
                               : 'bg-[#131D30] text-slate-400 hover:text-white border border-[#1F2C44]'
-                          }`}
+                            }`}
                         >
                           {r}%
                         </button>
@@ -1460,11 +1443,10 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                         key={ratio}
                         type="button"
                         onClick={() => setCustomRR(ratio)}
-                        className={`py-1.5 rounded text-[11px] font-bold transition-all ${
-                          customRR === ratio
+                        className={`py-1.5 rounded text-[11px] font-bold transition-all ${customRR === ratio
                             ? 'bg-emerald-500 text-[#07090E] shadow-sm shadow-emerald-500/30'
                             : 'bg-[#131D30] text-slate-300 hover:bg-[#1A2740] border border-[#1F2C44]'
-                        }`}
+                          }`}
                       >
                         1:{ratio}
                       </button>
@@ -1788,19 +1770,18 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                         /* Second message: BUY / SELL / KUTING + level boxes or WAIT note */
                         <div className="space-y-3">
                           <div
-                            className={`text-2xl font-extrabold tracking-widest ${
-                              analysisResult.marketDirection === 'Bullish' && analysisResult.signal === 'BUY'
+                            className={`text-2xl font-extrabold tracking-widest ${analysisResult.marketDirection === 'Bullish' && analysisResult.signal === 'BUY'
                                 ? 'text-emerald-400'
                                 : analysisResult.marketDirection === 'Bearish' && analysisResult.signal === 'SELL'
-                                ? 'text-rose-400'
-                                : 'text-amber-400'
-                            }`}
+                                  ? 'text-rose-400'
+                                  : 'text-amber-400'
+                              }`}
                           >
                             {analysisResult.signal === 'BUY'
                               ? 'BUY'
                               : analysisResult.signal === 'SELL'
-                              ? 'SELL'
-                              : 'KUTING'}
+                                ? 'SELL'
+                                : 'KUTING'}
                           </div>
                           <p className="text-xs text-slate-300 leading-relaxed font-mono">
                             {analysisResult.chartContext}

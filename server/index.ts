@@ -45,8 +45,8 @@ app.get('/api/health', (_req, res) => {
   const provider = process.env.OPENAI_API_KEY
     ? 'openai-gpt-4o'
     : process.env.GEMINI_API_KEY
-    ? 'gemini'
-    : 'built-in-deep-technical-engine';
+      ? 'gemini'
+      : 'built-in-deep-technical-engine';
 
   res.json({
     status: 'online',
@@ -307,7 +307,7 @@ app.post('/api/chat-followup', upload.single('chart'), async (req, res) => {
     if (req.body.history) {
       try {
         history = typeof req.body.history === 'string' ? JSON.parse(req.body.history) : req.body.history;
-      } catch (_) {}
+      } catch (_) { }
     }
 
     // Chart image resolution (from file buffer or data URL)

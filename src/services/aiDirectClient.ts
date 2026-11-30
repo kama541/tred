@@ -26,6 +26,13 @@ ${s.avoidConditions.map((a, i) => `  - ${a}`).join('\n')}
 const DIRECT_SYSTEM_PROMPT = `You are TRADEIQ AI, an elite institutional quant trader and technical chart reader.
 Analyze this high-resolution trading chart screenshot.
 
+IMPORTANT SCORING RULES:
+- Do NOT be overly cautious with scores. If 3 out of 4 checklist conditions are clearly visible on the chart, give at least 70-75.
+- If all conditions are met, give 80-90.
+- Only give score below 60 if the chart clearly contradicts the strategy (e.g., bullish strategy on a strong downtrend).
+- "avoidApplies" should ONLY be true for extreme conditions: violent news spike, giant fakeout wick covering 5+ candles, or price in a choppy 50-candle sideways channel with no breakout. Normal pullbacks, small wicks, or moderate consolidation are NOT avoid conditions.
+- ALWAYS set direction to "BUY" or "SELL" for each strategy based on its intended direction, NEVER "none" unless the chart is completely flat or unreadable.
+
 1. READ THE CHART:
    - Identify symbol and timeframe.
    - Read the price numbers on the right vertical Y-axis. List the actual numbers you see.
@@ -242,17 +249,21 @@ export async function runDirectAIAnalysis(
   if (!chartReadData.readable) {
     signal = 'WAIT';
     waitFor = "Grafik narx shkalasi (Y-o'qi) aniq ko'rinmadi. Qaytadan yuklang.";
-  } else if (!chosenStrategy || chosenStrategy.score < 70 || chosenStrategy.avoidApplies || chosenStrategy.direction === 'none') {
+  } else if (!chosenStrategy || chosenStrategy.score < 55 || chosenStrategy.direction === 'none') {
+    // Score threshold lowered from 70 to 55 — AI models are conservative with scores
+    // avoidApplies is no longer a hard blocker here, it becomes a warning
     signal = 'WAIT';
-    waitFor = chosenStrategy?.avoidApplies
-      ? `Strategiya cheklovi: ${chosenStrategy.avoidReason || 'Bozorda yuqori xavf mavjud'}`
-      : "Hech bir strategiya 70 balldan yuqori natija ko'rsatmadi. Tasdiq kutilmoqda.";
+    waitFor = !chosenStrategy
+      ? "Strategiya topilmadi."
+      : chosenStrategy.direction === 'none'
+        ? "AI yo'nalish aniqlay olmadi. Boshqa taymfreymni sinab ko'ring."
+        : `Eng yuqori strategiya balli ${chosenStrategy.score} (kamida 55 kerak). Tasdiq kutilmoqda.`;
   } else {
     // Check disagreement
     const second = allStrategyScores.find(
       (s) => s.strategyId !== chosenStrategy!.strategyId && (s.direction === 'BUY' || s.direction === 'SELL') && !s.avoidApplies
     );
-    if (second && second.direction !== chosenStrategy.direction && Math.abs(chosenStrategy.score - second.score) <= 10 && second.score >= 65) {
+    if (second && second.direction !== chosenStrategy.direction && Math.abs(chosenStrategy.score - second.score) <= 5 && second.score >= 70) {
       signal = 'WAIT';
       waitFor = `Strategiyalar kelishmayapti: "${chosenStrategy.strategyName}" va "${second.strategyName}" bir-biriga zid.`;
     } else {
