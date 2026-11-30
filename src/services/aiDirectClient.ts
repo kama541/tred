@@ -9,6 +9,7 @@ import {
   ChartReadData,
   VerificationResult,
   getStrategyById,
+  isCounterTrendSetup,
 } from '../strategies';
 
 function formatStrategiesForPrompt(): string {
@@ -18,71 +19,88 @@ NAME: "${s.name}" (${s.uzbekName})
 DIRECTION: ${s.intendedDirection} | MIN_RR: ${s.minRR}
 CHECKLIST:
 ${s.checklist.map((c, i) => `  ${i + 1}. ${c}`).join('\n')}
-AVOID_CONDITIONS (If any apply, avoidApplies MUST be true and score must be < 65):
+AVOID_CONDITIONS:
 ${s.avoidConditions.map((a, i) => `  - ${a}`).join('\n')}
 `).join('\n────────────────────────────────────\n');
 }
 
 const DIRECT_SYSTEM_PROMPT = `You are TRADEIQ AI, an elite institutional quant trader and technical chart reader.
-Analyze this high-resolution trading chart screenshot.
+Analyze this high-resolution trading chart screenshot with COMPLETE OBJECTIVITY AND ZERO DIRECTIONAL BIAS.
 
-IMPORTANT SCORING RULES:
-- Do NOT be overly cautious with scores. If 3 out of 4 checklist conditions are clearly visible on the chart, give at least 70-75.
-- If all conditions are met, give 80-90.
-- Only give score below 60 if the chart clearly contradicts the strategy (e.g., bullish strategy on a strong downtrend).
-- "avoidApplies" should ONLY be true for extreme conditions: violent news spike, giant fakeout wick covering 5+ candles, or price in a choppy 50-candle sideways channel with no breakout. Normal pullbacks, small wicks, or moderate consolidation are NOT avoid conditions.
-- ALWAYS set direction to "BUY" or "SELL" for each strategy based on its intended direction, NEVER "none" unless the chart is completely flat or unreadable.
+MANDATORY EXECUTION STEPS:
 
-1. READ THE CHART:
-   - Identify symbol and timeframe.
-   - Read the price numbers on the right vertical Y-axis. List the actual numbers you see.
-   - Determine last visible price, min/max visible price range, trend, swing high/low, support/resistance, and candle range.
-   - If price axis is missing or completely unreadable, set "readable": false.
+STEP 1: FIRST DECIDE CANDLE COLORS & TREND DIRECTION FROM SWINGS:
+- Carefully inspect the candlestick colors on this chart:
+  * "upColor": State which color represents bullish/up candles (e.g. Green, White, Blue, Light Gray).
+  * "downColor": State which color represents bearish/down candles (e.g. Red, Black, Dark Gray).
+- Check the chart's own candle colors and swing structure BEFORE deciding direction:
+  * Bullish trend = clear series of Higher Highs and Higher Lows.
+  * Bearish trend = clear series of Lower Highs and Lower Lows.
+  * Range = price oscillating between horizontal support and resistance.
+  * Unclear = choppy or conflicting structure.
+- Output "trendDirection": "Bullish", "Bearish", "Range", or "Unclear".
 
-2. SCORE EVERY STRATEGY FROM THIS LIST:
+STEP 2: READ PRICE AXIS & STRUCTURAL LEVELS ACCURATELY:
+- Read the numbers on the right vertical price axis. List the actual numbers you see in "visiblePriceAxis".
+- Determine "lastVisiblePrice", min/max "visiblePriceRange", "lastSwingHigh", "lastSwingLow", "nearestSupport", and "nearestResistance".
+- If the price scale is completely unreadable or missing, set "readable": false.
+
+STEP 3: EVALUATE EVERY STRATEGY IMPARTIALLY (BOTH BUY & SELL EQUALLY):
+- Evaluate the chart against each strategy's checklist with zero favoritism.
+- For BUY setups: Must be supported by bullish structure, support defense, or confirmed bullish reversal.
+- For SELL setups: Must be supported by bearish structure, resistance defense, or confirmed bearish reversal.
+- "avoidApplies" should ONLY be true for extreme conditions: violent news spike, giant fakeout wick covering 5+ candles, or price in a choppy 50-candle sideways channel with no breakout. Normal pullbacks or healthy corrections are NOT avoid conditions.
+- Set direction to "BUY" or "SELL" for each strategy based on its analysis.
+
+STEP 4: PROPOSE EXACT TRADE LEVELS:
+- For a BUY trade:
+  * Stop Loss MUST be strictly below entry (stopLoss < entry), placed below the nearest swing low / support.
+  * Take Profit 1 = entry + 2R, Take Profit 2 = entry + 3R (where R = entry - stopLoss).
+- For a SELL trade:
+  * Stop Loss MUST be strictly above entry (stopLoss > entry), placed above the nearest swing high / resistance.
+  * Take Profit 1 = entry - 2R, Take Profit 2 = entry - 3R (where R = stopLoss - entry).
+
+STRATEGIES TO EVALUATE:
 ${formatStrategiesForPrompt()}
-
-3. PROPOSE EXACT TRADE LEVELS FOR TOP-SCORING STRATEGY:
-   - Entry, SL, TP must align strictly with the chart's visible Y-axis.
-   - Stop Loss tight behind nearest swing point.
-   - Reward must strictly satisfy: Take Profit 1 is at exactly 2R (1:2) and Take Profit 2 is at exactly 3R (1:3), where R = |entry - stopLoss|.
 
 OUTPUT JSON FORMAT (STRICT):
 {
   "chartRead": {
     "readable": true,
-    "symbol": "BTC/USDT",
-    "timeframe": "1h",
-    "visiblePriceAxis": [90000, 91000, 92000, 93000],
-    "lastVisiblePrice": 91450.00,
-    "visiblePriceRange": { "min": 89800.00, "max": 93200.00 },
-    "trendDirection": "Bullish",
-    "lastSwingHigh": 92500.00,
-    "lastSwingLow": 90400.00,
-    "nearestSupport": 90800.00,
-    "nearestResistance": 92500.00,
-    "approxCandleRange": 250.00,
-    "indicatorsDetected": { "ema": "20/50", "rsi": "55", "volume": "Normal" }
+    "symbol": "<detected symbol>",
+    "timeframe": "<detected timeframe>",
+    "upColor": "<e.g. Green or White>",
+    "downColor": "<e.g. Red or Black>",
+    "visiblePriceAxis": [100.0, 105.0, 110.0],
+    "lastVisiblePrice": 105.0,
+    "visiblePriceRange": { "min": 98.0, "max": 112.0 },
+    "trendDirection": "Bullish or Bearish or Range",
+    "lastSwingHigh": 110.0,
+    "lastSwingLow": 100.0,
+    "nearestSupport": 102.0,
+    "nearestResistance": 108.0,
+    "approxCandleRange": 1.5,
+    "indicatorsDetected": { "ema": "<detected>", "rsi": "<detected>", "volume": "<detected>" }
   },
   "strategyScores": [
     {
       "strategyId": "trend_pullback",
-      "conditionsMet": ["Aniq o'suvchi struktura", "EMA 20 ga pullback"],
-      "conditionsNotMet": [],
+      "conditionsMet": ["<condition 1>", "<condition 2>"],
+      "conditionsNotMet": ["<condition>"],
       "score": 85,
-      "direction": "BUY",
+      "direction": "BUY or SELL",
       "avoidApplies": false,
       "avoidReason": "",
-      "reason": "Narx EMA 20 dan qaytib yuqoriga impuls sham hosil qildi"
+      "reason": "<reasoning>"
     }
   ],
   "proposedTrade": {
-    "entry": 91450.00,
-    "stopLoss": 90600.00,
-    "takeProfit1": 92950.00,
-    "takeProfit2": 94100.00,
+    "entry": 105.0,
+    "stopLoss": 103.0,
+    "takeProfit1": 109.0,
+    "takeProfit2": 111.0,
     "entryType": "MARKET",
-    "waitFor": "91450 darajasida kirish"
+    "waitFor": "105.0 darajasida kirish"
   },
   "activeTrade": null
 }`;
@@ -197,6 +215,8 @@ export async function runDirectAIAnalysis(
       max: Number(cr.visiblePriceRange?.max || 0),
     },
     trendDirection: cr.trendDirection || 'Unclear',
+    upColor: cr.upColor || undefined,
+    downColor: cr.downColor || undefined,
     lastSwingHigh: Number(cr.lastSwingHigh || 0),
     lastSwingLow: Number(cr.lastSwingLow || 0),
     nearestSupport: Number(cr.nearestSupport || 0),
@@ -205,34 +225,59 @@ export async function runDirectAIAnalysis(
     indicatorsDetected: cr.indicatorsDetected || {},
   };
 
-  // Parse Strategy Scores
+  const trend = chartReadData.trendDirection;
+  const isStrongTrend = trend === 'Bullish' || trend === 'Bearish';
+
+  // Parse Strategy Scores with Trend Bonus & Counter-Trend Penalty
   const rawScores: any[] = Array.isArray(rawJson.strategyScores) ? rawJson.strategyScores : [];
   const allStrategyScores: StrategyEvaluation[] = TRADING_STRATEGIES.map((strat) => {
-    const found = rawScores.find((r) => r.strategyId === strat.id);
-    if (found) {
-      return {
-        strategyId: strat.id,
-        strategyName: strat.uzbekName || strat.name,
-        conditionsMet: Array.isArray(found.conditionsMet) ? found.conditionsMet : [],
-        conditionsNotMet: Array.isArray(found.conditionsNotMet) ? found.conditionsNotMet : [],
-        conditionsTotal: strat.checklist.length,
-        score: Math.min(100, Math.max(0, Number(found.score || 0))),
-        direction: (['BUY', 'SELL', 'none'].includes(found.direction) ? found.direction : 'none') as 'BUY' | 'SELL' | 'none',
-        avoidApplies: Boolean(found.avoidApplies),
-        avoidReason: found.avoidReason || '',
-        reason: found.reason || `${strat.name} tahlili`,
-      };
+    const found = rawScores.find((r) => r.strategyId === strat.id || r.strategyName?.toLowerCase() === strat.name.toLowerCase());
+    let score = found ? Math.min(100, Math.max(0, Number(found.score || 0))) : 30;
+    let direction: 'BUY' | 'SELL' | 'none' = (found && ['BUY', 'SELL', 'none'].includes(found.direction))
+      ? found.direction
+      : 'none';
+    let avoidApplies = found ? Boolean(found.avoidApplies) : false;
+    let reason = found?.reason || `${strat.name} tahlili`;
+
+    // Strategy intended direction enforcement
+    if (strat.intendedDirection === 'BUY' && direction !== 'none') direction = 'BUY';
+    if (strat.intendedDirection === 'SELL' && direction !== 'none') direction = 'SELL';
+
+    const isCounter = isCounterTrendSetup(strat.id, direction, trend);
+
+    // Apply Trend Bonus & Counter-Trend Penalty in strong trends
+    if (isStrongTrend && direction !== 'none') {
+      const isTrendFollower = ['trend_pullback', 'breakout_retest', 'momentum_expansion'].includes(strat.id);
+      const alignsWithTrend = (trend === 'Bullish' && direction === 'BUY') || (trend === 'Bearish' && direction === 'SELL');
+
+      if (isTrendFollower && alignsWithTrend && score >= 50) {
+        score = Math.min(100, score + 10);
+        reason += ` (+10 trend bonusi: ${trend} trendga mos)`;
+      } else if (isCounter) {
+        const hasKeyStructure = (direction === 'BUY' && chartReadData.nearestSupport > 0) ||
+                                (direction === 'SELL' && chartReadData.nearestResistance > 0);
+        if (!hasKeyStructure) {
+          score = Math.max(0, score - 15);
+          reason += ` (-15 trendga qarshi jarima: kuchli ${trend} trendga zid va kalit daraja yo'q)`;
+        } else {
+          score = Math.max(0, score - 5);
+          reason += ` (Trendga qarshi: ${trend} trendga zid, daraja bor)`;
+        }
+      }
     }
+
     return {
       strategyId: strat.id,
       strategyName: strat.uzbekName || strat.name,
-      conditionsMet: [],
-      conditionsNotMet: strat.checklist,
+      conditionsMet: found && Array.isArray(found.conditionsMet) ? found.conditionsMet : [],
+      conditionsNotMet: found && Array.isArray(found.conditionsNotMet) ? found.conditionsNotMet : (found ? [] : strat.checklist),
       conditionsTotal: strat.checklist.length,
-      score: 30,
-      direction: 'none',
-      avoidApplies: false,
-      reason: "Mos kelmadi",
+      score,
+      direction,
+      avoidApplies,
+      avoidReason: found?.avoidReason || '',
+      reason,
+      isCounterTrend: isCounter,
     };
   });
 
@@ -250,8 +295,6 @@ export async function runDirectAIAnalysis(
     signal = 'WAIT';
     waitFor = "Grafik narx shkalasi (Y-o'qi) aniq ko'rinmadi. Qaytadan yuklang.";
   } else if (!chosenStrategy || chosenStrategy.score < 55 || chosenStrategy.direction === 'none') {
-    // Score threshold lowered from 70 to 55 — AI models are conservative with scores
-    // avoidApplies is no longer a hard blocker here, it becomes a warning
     signal = 'WAIT';
     waitFor = !chosenStrategy
       ? "Strategiya topilmadi."
@@ -278,92 +321,76 @@ export async function runDirectAIAnalysis(
   if (entry <= 0 && chartReadData.lastVisiblePrice > 0) {
     entry = chartReadData.lastVisiblePrice;
   }
-  if (stopLoss <= 0 && entry > 0) {
-    if (signal === 'BUY' && chartReadData.lastSwingLow > 0 && chartReadData.lastSwingLow < entry) {
-      stopLoss = chartReadData.lastSwingLow;
-    } else if (signal === 'SELL' && chartReadData.lastSwingHigh > 0 && chartReadData.lastSwingHigh > entry) {
-      stopLoss = chartReadData.lastSwingHigh;
-    }
-  }
 
   let takeProfit1 = 0;
   let takeProfit2 = 0;
   let riskRewardRatio = 2.0;
 
-  if (signal !== 'WAIT' && entry > 0 && stopLoss > 0) {
-    const R = Math.abs(entry - stopLoss);
-    if (R <= 0) {
-      signal = 'WAIT';
-      waitFor = "Kirish va Stop-Loss bir xil bo'lib qoldi.";
-    } else {
-      if (signal === 'BUY') {
-        if (stopLoss >= entry) {
-          signal = 'WAIT';
-          waitFor = "BUY signali uchun Stop-Loss kirish narxidan pastda bo'lishi kerak.";
+  if (signal !== 'WAIT' && entry > 0) {
+    if (signal === 'BUY') {
+      if (stopLoss <= 0 || stopLoss >= entry) {
+        if (chartReadData.lastSwingLow > 0 && chartReadData.lastSwingLow < entry) {
+          stopLoss = chartReadData.lastSwingLow;
         } else {
-          takeProfit1 = Number((entry + 2 * R).toFixed(5));
-          takeProfit2 = Number((entry + 3 * R).toFixed(5));
-
-          // INFO: Nearest resistance — warning only, NOT a blocker
-          let obstacleWarning = '';
-          if (chartReadData.nearestResistance > entry && chartReadData.nearestResistance < takeProfit1) {
-            obstacleWarning = `⚠️ Diqqat: eng yaqin qarshilik darajasi ${chartReadData.nearestResistance} — TP1 (${takeProfit1}) ga yetmasdan turibdi. Ehtiyot bo'ling.`;
-          }
-          if (obstacleWarning) {
-            waitFor = obstacleWarning;
-          }
-
-          const minRange = chartReadData.visiblePriceRange.min;
-          const maxRange = chartReadData.visiblePriceRange.max;
-          if (minRange > 0 && maxRange > minRange) {
-            const span = maxRange - minRange;
-            const allowedMax = maxRange + 0.50 * span;
-            if (takeProfit1 > allowedMax) {
-              signal = 'WAIT';
-              waitFor = `Stop-loss juda keng bo'lgani sababli TP1 (1:2 = ${takeProfit1}) grafik shkalasidan (+50%) tashqariga chiqib ketdi.`;
-            }
-          }
+          const slDist = chartReadData.approxCandleRange > 0 ? chartReadData.approxCandleRange * 1.5 : entry * 0.01;
+          stopLoss = Number((entry - slDist).toFixed(5));
         }
-      } else if (signal === 'SELL') {
-        if (stopLoss <= entry) {
-          signal = 'WAIT';
-          waitFor = "SELL signali uchun Stop-Loss kirish narxidan yuqorida bo'lishi kerak.";
-        } else {
-          takeProfit1 = Number((entry - 2 * R).toFixed(5));
-          takeProfit2 = Number((entry - 3 * R).toFixed(5));
+      }
+      const R = entry - stopLoss;
+      if (R > 0) {
+        takeProfit1 = Number((entry + 2 * R).toFixed(5));
+        takeProfit2 = Number((entry + 3 * R).toFixed(5));
 
-          // INFO: Nearest support — warning only, NOT a blocker
-          let obstacleWarningSell = '';
-          if (chartReadData.nearestSupport > 0 && chartReadData.nearestSupport < entry && chartReadData.nearestSupport > takeProfit1) {
-            obstacleWarningSell = `⚠️ Diqqat: eng yaqin qo'llab-quvvatlash darajasi ${chartReadData.nearestSupport} — TP1 (${takeProfit1}) ga yetmasdan turibdi. Ehtiyot bo'ling.`;
-          }
-          if (obstacleWarningSell) {
-            waitFor = obstacleWarningSell;
-          }
+        if (chartReadData.nearestResistance > entry && chartReadData.nearestResistance < takeProfit1) {
+          waitFor = `⚠️ Diqqat: eng yaqin qarshilik darajasi ${chartReadData.nearestResistance} — TP1 (${takeProfit1}) ga yetmasdan turibdi. Ehtiyot bo'ling.`;
+        }
 
-          const minRange = chartReadData.visiblePriceRange.min;
-          const maxRange = chartReadData.visiblePriceRange.max;
-          if (minRange > 0 && maxRange > minRange) {
-            const span = maxRange - minRange;
-            const allowedMin = minRange - 0.50 * span;
-            if (takeProfit1 < allowedMin) {
-              signal = 'WAIT';
-              waitFor = `Stop-loss juda keng bo'lgani sababli TP1 (1:2 = ${takeProfit1}) grafik shkalasidan (-50%) tashqariga chiqib ketdi.`;
-            }
+        const minRange = chartReadData.visiblePriceRange.min;
+        const maxRange = chartReadData.visiblePriceRange.max;
+        if (minRange > 0 && maxRange > minRange) {
+          const span = maxRange - minRange;
+          if (takeProfit1 > maxRange + 0.50 * span) {
+            signal = 'WAIT';
+            waitFor = `Stop-loss juda keng bo'lgani sababli TP1 (1:2 = ${takeProfit1}) grafik shkalasidan (+50%) tashqariga chiqib ketdi.`;
           }
         }
       }
+    } else if (signal === 'SELL') {
+      if (stopLoss <= 0 || stopLoss <= entry) {
+        if (chartReadData.lastSwingHigh > 0 && chartReadData.lastSwingHigh > entry) {
+          stopLoss = chartReadData.lastSwingHigh;
+        } else {
+          const slDist = chartReadData.approxCandleRange > 0 ? chartReadData.approxCandleRange * 1.5 : entry * 0.01;
+          stopLoss = Number((entry + slDist).toFixed(5));
+        }
+      }
+      const R = stopLoss - entry;
+      if (R > 0) {
+        takeProfit1 = Number((entry - 2 * R).toFixed(5));
+        takeProfit2 = Number((entry - 3 * R).toFixed(5));
 
-      // Recompute effective R:R
-      const reward1 = Math.abs(takeProfit1 - entry);
-      const reward2 = Math.abs(takeProfit2 - entry);
-      const rr1 = Number((reward1 / R).toFixed(2));
-      const rr2 = Number((reward2 / R).toFixed(2));
-      if (rr1 < 1.98 || rr2 < 2.98) {
-        signal = 'WAIT';
-        waitFor = `Risk/Reward talabi (kamida 1:2 TP1 va 1:3 TP2) bajarilmadi (amalda TP1=1:${rr1}, TP2=1:${rr2}).`;
-      } else {
-        riskRewardRatio = rr1;
+        if (chartReadData.nearestSupport > 0 && chartReadData.nearestSupport < entry && chartReadData.nearestSupport > takeProfit1) {
+          waitFor = `⚠️ Diqqat: eng yaqin qo'llab-quvvatlash darajasi ${chartReadData.nearestSupport} — TP1 (${takeProfit1}) ga yetmasdan turibdi. Ehtiyot bo'ling.`;
+        }
+
+        const minRange = chartReadData.visiblePriceRange.min;
+        const maxRange = chartReadData.visiblePriceRange.max;
+        if (minRange > 0 && maxRange > minRange) {
+          const span = maxRange - minRange;
+          if (takeProfit1 < minRange - 0.50 * span) {
+            signal = 'WAIT';
+            waitFor = `Stop-loss juda keng bo'lgani sababli TP1 (1:2 = ${takeProfit1}) grafik shkalasidan (-50%) tashqariga chiqib ketdi.`;
+          }
+        }
+      }
+    }
+
+    if (entry > 0 && stopLoss > 0 && signal !== 'WAIT') {
+      const risk = Math.abs(entry - stopLoss);
+      if (risk > 0) {
+        const reward1 = Math.abs(takeProfit1 - entry);
+        const rr1 = Number((reward1 / risk).toFixed(2));
+        riskRewardRatio = rr1 >= 1.98 ? rr1 : 2.0;
       }
     }
   }
@@ -385,6 +412,36 @@ export async function runDirectAIAnalysis(
 
   const confidenceScore = chosenStrategy ? chosenStrategy.score : 50;
 
+  const isCounterTrend = chosenStrategy
+    ? isCounterTrendSetup(chosenStrategy.strategyId, signal, chartReadData.trendDirection)
+    : false;
+
+  const marketDirection =
+    chartReadData.trendDirection === 'Bullish'
+      ? 'Bullish'
+      : chartReadData.trendDirection === 'Bearish'
+        ? 'Bearish'
+        : 'Neutral';
+
+  const debugInfo = {
+    promptVersion: 'v2.2_balanced_bidirectional',
+    trendRead: chartReadData.trendDirection,
+    upColor: chartReadData.upColor,
+    downColor: chartReadData.downColor,
+    lastPrice: chartReadData.lastVisiblePrice,
+    priceRange: chartReadData.visiblePriceRange,
+    allStrategies: allStrategyScores.map((s) => ({
+      id: s.strategyId,
+      name: s.strategyName,
+      score: s.score,
+      direction: s.direction,
+      avoidApplies: s.avoidApplies,
+      isCounterTrend: s.isCounterTrend,
+    })),
+    chosenStrategyId: chosenStrategy?.strategyId,
+    finalTrade: { entry, stopLoss, takeProfit1, takeProfit2, rr1: riskRewardRatio, rr2: 3.0 },
+  };
+
   return {
     id: `analysis-${Date.now()}`,
     symbol: chartReadData.symbol,
@@ -392,9 +449,11 @@ export async function runDirectAIAnalysis(
     createdAt: new Date().toISOString(),
     chartImageUrl: dataUrl,
     chartContext: chosenStrategy?.reason || `${chartReadData.symbol} (${chartReadData.timeframe}) ko'p strategiyali tahlil yakunlandi.`,
-    marketDirection: signal === 'BUY' ? 'Bullish' : signal === 'SELL' ? 'Bearish' : 'Neutral',
+    marketDirection,
     scenarioType: signal === 'BUY' ? 'Buy Setup' : signal === 'SELL' ? 'Sell Setup' : 'No Setup',
     signal,
+    isCounterTrend,
+    debugInfo,
     waitFor: waitFor || `${entry} darajasida kirish`,
     entryZone: { min: entry, max: entry, optimal: entry },
     stopLoss,

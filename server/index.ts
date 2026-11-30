@@ -4,7 +4,7 @@ import multer from 'multer';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { runAIAnalysis } from './aiService.js';
+import { runAIAnalysis, clearAnalysisCache } from './aiService.js';
 import { Candle } from './indicators.js';
 
 dotenv.config();
@@ -53,6 +53,12 @@ app.get('/api/health', (_req, res) => {
     timestamp: new Date().toISOString(),
     aiProvider: provider,
   });
+});
+
+// Clear cache endpoint
+app.all('/api/clear-cache', (_req, res) => {
+  clearAnalysisCache();
+  res.json({ success: true, message: "Server tahlil keshi muvaffaqiyatli tozalandi." });
 });
 
 // Real Market Klines Endpoint

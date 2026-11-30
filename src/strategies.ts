@@ -27,6 +27,7 @@ export interface StrategyEvaluation {
   avoidApplies: boolean;
   avoidReason?: string;
   reason: string;
+  isCounterTrend?: boolean;
 }
 
 export interface ChartReadData {
@@ -37,6 +38,8 @@ export interface ChartReadData {
   lastVisiblePrice: number;
   visiblePriceRange: { min: number; max: number };
   trendDirection: 'Bullish' | 'Bearish' | 'Range' | 'Unclear';
+  upColor?: string; // Color that means UP/BULLISH on this specific chart (e.g. Green, White, Blue)
+  downColor?: string; // Color that means DOWN/BEARISH on this specific chart (e.g. Red, Black)
   lastSwingHigh: number;
   lastSwingLow: number;
   nearestSupport: number;
@@ -217,9 +220,62 @@ export const TRADING_STRATEGIES: StrategyDefinition[] = [
     entryRule: "Impuls shamining yopilishida yoki kichik mikro-pullbackda",
     stopLossRule: "Impuls shamining tubi yoki yorilgan konsolidatsiya o'rtasida",
     takeProfitRule: "TP1 kamida 2R (1:2), TP2 kamida 3R (1:3) masofada joylashtiriladi"
+  },
+  {
+    id: 'rsi_divergence',
+    name: 'RSI Divergence & Structure Reversal',
+    uzbekName: "RSI Divergensiyasi va burilish",
+    description: "Narx yangi cho'qqi/tub qilganda RSI indikatorida teskari harakat (divergensiya) va asosiy darajadan qaytish.",
+    intendedDirection: 'BOTH',
+    minRR: 2.0,
+    entryType: 'MARKET',
+    checklist: [
+      "BUY uchun: Narx yangi Lower Low qildi, ammo RSI Higher Low qildi (Bullish). SELL uchun: Narx yangi Higher High qildi, ammo RSI Lower High qildi (Bearish)",
+      "Divergensiya muhim kalit daraja (Support yoki Resistance) ustida shakllandi",
+      "Qarama-qarshi kuchli tasdiq shamchasi (Engulfing / Pin bar / Rejection) paydo bo'ldi",
+      "Strukturada qisqa muddatli burilish belgisi (CHoCH / MSS) tasdiqlandi"
+    ],
+    avoidConditions: [
+      "Bozor o'ta kuchli bir tomonlama parabolik harakatda (indikator haddan tashqari cho'zilgan bo'lsa ham trend davom etadi)",
+      "RSI indikatori grafikda umuman ko'rinmayapti",
+      "Divergensiyaga qaramay, narx kalit darajani to'liq tana bilan teshib o'tmoqda"
+    ],
+    entryRule: "Tasdiq shamining yopilishida yoki kichik qaytishda (retest)",
+    stopLossRule: "Divergensiya cho'qqisi/tubi orqasida (tight)",
+    takeProfitRule: "TP1 kamida 2R (1:2), TP2 kamida 3R (1:3) masofada joylashtiriladi"
   }
 ];
 
+export const COUNTER_TREND_STRATEGY_IDS = [
+  'rsi_divergence',
+  'smc_liquidity',
+  'liquidity_sweep_reversal',
+  'range_reversal',
+  'range_trading',
+];
+
+export function isCounterTrendSetup(
+  strategyId: string,
+  direction: 'BUY' | 'SELL' | 'none' | 'WAIT',
+  trendDirection: 'Bullish' | 'Bearish' | 'Range' | 'Unclear'
+): boolean {
+  if (direction === 'none' || direction === 'WAIT') return false;
+  // If market has a clear trend and strategy direction opposes it:
+  if (trendDirection === 'Bullish' && direction === 'SELL') return true;
+  if (trendDirection === 'Bearish' && direction === 'BUY') return true;
+  // Inherent counter-trend strategies when trend is active
+  if (
+    (trendDirection === 'Bullish' || trendDirection === 'Bearish') &&
+    COUNTER_TREND_STRATEGY_IDS.includes(strategyId)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function getStrategyById(id: string): StrategyDefinition | undefined {
+  // Support aliases
+  if (id === 'smc_liquidity') id = 'liquidity_sweep_reversal';
+  if (id === 'range_reversal') id = 'range_trading';
   return TRADING_STRATEGIES.find((s) => s.id === id);
 }

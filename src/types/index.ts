@@ -82,6 +82,19 @@ export interface AnalysisResult {
   chartReadData?: ChartReadData;
   verification?: VerificationResult;
   entryType?: 'Bozor narxi (Market)' | 'Limit kirish (Pullback)';
+  isCounterTrend?: boolean;
+  debugInfo?: {
+    promptVersion: string;
+    trendRead: string;
+    upColor?: string;
+    downColor?: string;
+    lastPrice: number;
+    priceRange: { min: number; max: number };
+    allStrategies: { id: string; name: string; score: number; direction: string; avoidApplies: boolean; isCounterTrend?: boolean }[];
+    chosenStrategyId?: string;
+    tradeBeforeValidation?: { entry: number; stopLoss: number; takeProfit1: number; takeProfit2: number };
+    finalTrade: { entry: number; stopLoss: number; takeProfit1: number; takeProfit2: number; rr1: number; rr2: number };
+  };
   customPositionSize?: number;
   customRiskAmount?: number;
   customExpectedProfit?: number;

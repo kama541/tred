@@ -27,6 +27,7 @@ import {
   DollarSign,
   Calculator,
   Percent,
+  Terminal,
 } from 'lucide-react';
 import { AnalysisResult, CandleData, Timeframe } from '../../types';
 import { saveAnalysisResult, getUserSettings, saveUserSettings } from '../../lib/supabase';
@@ -149,6 +150,21 @@ export const AIAnalyzer: React.FC<AIAnalyzerProps> = ({
   const [selectedStrategyId, setSelectedStrategyId] = useState<string>('auto');
   const [showManualStrategies, setShowManualStrategies] = useState<boolean>(false);
   const [showAllStrategiesList, setShowAllStrategiesList] = useState<boolean>(false);
+
+  // Debug & Cache Clear state
+  const [showDebug, setShowDebug] = useState<boolean>(false);
+  const [cacheClearedNotice, setCacheClearedNotice] = useState<boolean>(false);
+
+  const handleClearCache = async () => {
+    try {
+      await fetch('/api/clear-cache', { method: 'POST' });
+    } catch (_) {}
+    try {
+      localStorage.removeItem(ACTIVE_ANALYSIS_STORAGE_KEY);
+    } catch (_) {}
+    setCacheClearedNotice(true);
+    setTimeout(() => setCacheClearedNotice(false), 2500);
+  };
 
   // Helper to persist session updates to localStorage
   const persistSession = (updates: Partial<{
@@ -538,7 +554,7 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
   // Dynamic Money Management metrics
   const entryPrice = analysisResult?.entryZone?.optimal || 0;
   const originalSL = analysisResult?.stopLoss || 0;
-  const isBuy = analysisResult?.marketDirection === 'Bullish' || analysisResult?.signal === 'BUY';
+  const isBuy = analysisResult?.signal === 'BUY';
   const slDistance = entryPrice > 0 ? Math.abs(entryPrice - originalSL) : 0;
   const riskAmountUsd = userBalance * (riskPercent / 100);
   const positionSizeUsd = slDistance > 0 && entryPrice > 0
@@ -964,9 +980,9 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
           {/* Header Card: Symbol, Scenario, Confidence Score & Action CTA */}
           <div className="p-6 rounded-2xl bg-[#090D15] border border-[#1B2436] space-y-5 shadow-2xl relative overflow-hidden">
             <div
-              className={`absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none opacity-20 ${analysisResult.marketDirection === 'Bullish'
+              className={`absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none opacity-20 ${analysisResult.signal === 'BUY'
                   ? 'bg-emerald-500'
-                  : analysisResult.marketDirection === 'Bearish'
+                  : analysisResult.signal === 'SELL'
                     ? 'bg-rose-500'
                     : 'bg-amber-500'
                 }`}
@@ -981,11 +997,11 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                   {analysisResult.timeframe}
                 </span>
 
-                {/* Scenario Pill */}
+                {/* Scenario Pill (Strictly based on signal) */}
                 <div
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${analysisResult.signal === 'BUY' || (analysisResult.marketDirection === 'Bullish' && analysisResult.signal !== 'WAIT')
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${analysisResult.signal === 'BUY'
                       ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                      : analysisResult.signal === 'SELL' || (analysisResult.marketDirection === 'Bearish' && analysisResult.signal !== 'WAIT')
+                      : analysisResult.signal === 'SELL'
                         ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
                         : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
                     }`}
@@ -1005,10 +1021,18 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                         : 'KUTISH / PULLBACK REJA'}
                   </span>
                 </div>
+
+                {/* Counter-Trend Badge */}
+                {analysisResult.isCounterTrend && (
+                  <div className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold font-mono uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Trendga qarshi</span>
+                  </div>
+                )}
               </div>
 
               {/* Confidence Score Pill & Actions */}
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <div className="flex items-center gap-2 bg-[#0E1522] border border-[#1E293B] px-3 py-1.5 rounded-lg">
                   <div className="text-[10px] font-mono text-slate-400 uppercase">Ishonch</div>
                   <div className="flex items-center gap-1.5">
@@ -1028,6 +1052,31 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                     </span>
                   </div>
                 </div>
+
+                {/* Clear Cache Button */}
+                <button
+                  type="button"
+                  onClick={handleClearCache}
+                  title="Server va brauzer keshini tozalash"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#121927] hover:bg-[#1A2336] text-amber-400 border border-amber-500/30 text-xs font-mono transition-colors"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${cacheClearedNotice ? 'animate-spin' : ''}`} />
+                  <span>{cacheClearedNotice ? 'Tozalandi ✓' : 'Keshni tozalash'}</span>
+                </button>
+
+                {/* Debug Toggle Button */}
+                <button
+                  type="button"
+                  onClick={() => setShowDebug(!showDebug)}
+                  title="Dasturchi uchun debug ma'lumotlarini ko'rish"
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-colors border ${showDebug
+                      ? 'bg-sky-500/20 text-sky-400 border-sky-500/40 font-bold'
+                      : 'bg-[#121927] hover:bg-[#1A2336] text-slate-400 border-[#202D44]'
+                    }`}
+                >
+                  <Terminal className="w-3.5 h-3.5" />
+                  <span>Debug</span>
+                </button>
 
                 <button
                   onClick={copySetupToClipboard}
@@ -1071,11 +1120,96 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                     <span>Shkala: <strong className="text-sky-400">${analysisResult.chartReadData.visiblePriceRange.min} - ${analysisResult.chartReadData.visiblePriceRange.max}</strong></span>
                   )}
                   <span>Trend: <strong className="text-amber-400">{analysisResult.chartReadData.trendDirection}</strong></span>
+                  {analysisResult.chartReadData.upColor && (
+                    <span>Shamlar: <strong className="text-emerald-400">↑ {analysisResult.chartReadData.upColor}</strong> / <strong className="text-rose-400">↓ {analysisResult.chartReadData.downColor}</strong></span>
+                  )}
                   {analysisResult.entryType && (
                     <span className="px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/30 font-bold">
                       {analysisResult.entryType}
                     </span>
                   )}
+                </div>
+              </div>
+            )}
+
+            {/* Collapsible Debug Section (Dev / Auditing) */}
+            {showDebug && (
+              <div className="p-4 rounded-xl bg-[#070B12] border border-sky-500/30 space-y-4 font-mono text-xs">
+                <div className="flex items-center justify-between border-b border-sky-950/60 pb-2">
+                  <div className="flex items-center gap-2 text-sky-400 font-bold">
+                    <Terminal className="w-4 h-4" />
+                    <span>Tizim Debug Ma'lumotlari (Dev Mode)</span>
+                  </div>
+                  <span className="text-[10px] text-slate-500">PROMPT_VERSION: {analysisResult.debugInfo?.promptVersion || 'v2.2'}</span>
+                </div>
+
+                {/* Model Chart Read */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] bg-[#0E1524] p-3 rounded-lg border border-[#1A2538]">
+                  <div>
+                    <span className="text-slate-500 block">Trend yo'nalishi:</span>
+                    <strong className="text-amber-400">{analysisResult.chartReadData?.trendDirection || analysisResult.marketDirection}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block">Sham ranglari:</span>
+                    <span className="text-emerald-400">Up: {analysisResult.chartReadData?.upColor || 'Yashil'}</span> | <span className="text-rose-400">Down: {analysisResult.chartReadData?.downColor || 'Qizil'}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block">Oxirgi narx / Shkala:</span>
+                    <span className="text-white">${analysisResult.chartReadData?.lastVisiblePrice || 0}</span>
+                    <span className="text-slate-400 text-[10px] block">({analysisResult.chartReadData?.visiblePriceRange?.min} - {analysisResult.chartReadData?.visiblePriceRange?.max})</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block">Trendga moslik:</span>
+                    <span className={analysisResult.isCounterTrend ? "text-amber-400 font-bold" : "text-emerald-400 font-bold"}>
+                      {analysisResult.isCounterTrend ? "⚠️ Trendga qarshi" : "✓ Trend bo'yicha"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* All Strategies Table */}
+                <div className="space-y-1.5">
+                  <span className="text-slate-400 text-[10px] uppercase font-bold">Barcha strategiyalar bahosi (Scores & Direction):</span>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-[11px] border-collapse">
+                      <thead>
+                        <tr className="border-b border-slate-800 text-slate-500 text-[10px]">
+                          <th className="py-1">Strategiya ID</th>
+                          <th className="py-1">Yo'nalish</th>
+                          <th className="py-1">Ball</th>
+                          <th className="py-1">Trendga qarshi?</th>
+                          <th className="py-1">Cheklov (Avoid)?</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(analysisResult.allStrategyScores || []).map((s) => (
+                          <tr key={s.strategyId} className={`border-b border-slate-800/50 ${s.strategyId === analysisResult.chosenStrategy?.strategyId ? 'bg-emerald-500/10 text-emerald-300 font-bold' : 'text-slate-400'}`}>
+                            <td className="py-1">{s.strategyId}</td>
+                            <td className="py-1">
+                              <span className={s.direction === 'BUY' ? 'text-emerald-400' : s.direction === 'SELL' ? 'text-rose-400' : 'text-slate-500'}>
+                                {s.direction}
+                              </span>
+                            </td>
+                            <td className="py-1 font-bold">{s.score}</td>
+                            <td className="py-1">{s.isCounterTrend ? 'Ha (⚠️)' : 'Yo\'q'}</td>
+                            <td className="py-1">{s.avoidApplies ? `Ha (${s.avoidReason || 'Spayk'})` : 'Yo\'q'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Validated Trade Levels */}
+                <div className="p-2.5 rounded-lg bg-[#0B101C] border border-[#1C263A] text-[11px] space-y-1">
+                  <span className="text-slate-400 text-[10px] uppercase font-bold block">Tekshirilgan yakuniy savdo darajalari:</span>
+                  <div className="flex flex-wrap gap-4 text-slate-300">
+                    <span>Signal: <strong className={analysisResult.signal === 'BUY' ? 'text-emerald-400' : analysisResult.signal === 'SELL' ? 'text-rose-400' : 'text-amber-400'}>{analysisResult.signal}</strong></span>
+                    <span>Kirish: <strong className="text-white">${analysisResult.entryZone?.optimal}</strong></span>
+                    <span>SL: <strong className="text-rose-400">${analysisResult.stopLoss}</strong></span>
+                    <span>TP1 (1:2): <strong className="text-emerald-400">${analysisResult.takeProfit1}</strong></span>
+                    <span>TP2 (1:3): <strong className="text-emerald-400">${analysisResult.takeProfit2}</strong></span>
+                    <span>Effektiv R:R: <strong className="text-sky-400">1:{analysisResult.riskRewardRatio}</strong></span>
+                  </div>
                 </div>
               </div>
             )}
@@ -1770,9 +1904,9 @@ Bekor bo'lish: ${analysisResult.invalidationCriteria}`;
                         /* Second message: BUY / SELL / KUTING + level boxes or WAIT note */
                         <div className="space-y-3">
                           <div
-                            className={`text-2xl font-extrabold tracking-widest ${analysisResult.marketDirection === 'Bullish' && analysisResult.signal === 'BUY'
+                            className={`text-2xl font-extrabold tracking-widest ${analysisResult.signal === 'BUY'
                                 ? 'text-emerald-400'
-                                : analysisResult.marketDirection === 'Bearish' && analysisResult.signal === 'SELL'
+                                : analysisResult.signal === 'SELL'
                                   ? 'text-rose-400'
                                   : 'text-amber-400'
                               }`}
