@@ -579,23 +579,26 @@ export function evaluateStrategySelection(
           takeProfit1 = Number((entry + 2 * R).toFixed(5));
           takeProfit2 = Number((entry + 3 * R).toFixed(5));
 
-          // Check if major opposite level (resistance) lies closer than 2R from entry
+          // INFO: Nearest resistance is noted as a warning, NOT a blocker
+          // The user wants 1:2 R:R trades — obstacle should not auto-reject
+          let obstacleWarning = '';
           if (chartRead.nearestResistance > entry && chartRead.nearestResistance < takeProfit1) {
-            signal = 'WAIT';
-            // Entry must be deep enough pullback so that entry <= (Res + 2*SL)/3
-            const requiredPullback = Number(((chartRead.nearestResistance + 2 * stopLoss) / 3).toFixed(2));
-            waitFor = `Eng yaqin daraja 1:2 dan oldin turibdi (${chartRead.nearestResistance}). 1:2 nisbat chiqishi uchun narx kamida ${requiredPullback} darajasigacha pullback qilishi kutilmoqda.`;
+            obstacleWarning = `⚠️ Diqqat: eng yaqin qarshilik darajasi ${chartRead.nearestResistance} — TP1 (${takeProfit1}) ga yetmasdan turibdi. Ehtiyot bo'ling.`;
+          }
+          if (obstacleWarning) {
+            // Store as info, do NOT change signal to WAIT
+            waitFor = obstacleWarning;
           }
 
-          // Check if structural SL is so wide that TP1 (2R) falls outside visible range extended by 25%
+          // Check if structural SL is so wide that TP1 (2R) falls outside visible range extended by 50%
           const minRange = chartRead.visiblePriceRange.min;
           const maxRange = chartRead.visiblePriceRange.max;
           if (minRange > 0 && maxRange > minRange) {
             const span = maxRange - minRange;
-            const allowedMax = maxRange + 0.25 * span;
+            const allowedMax = maxRange + 0.50 * span;
             if (takeProfit1 > allowedMax) {
               signal = 'WAIT';
-              waitFor = `Stop-loss juda keng bo'lgani sababli TP1 (1:2 = ${takeProfit1}) grafik shkalasidan (+25%) tashqariga chiqib ketdi.`;
+              waitFor = `Stop-loss juda keng bo'lgani sababli TP1 (1:2 = ${takeProfit1}) grafik shkalasidan (+50%) tashqariga chiqib ketdi.`;
             }
           }
         }
@@ -608,23 +611,24 @@ export function evaluateStrategySelection(
           takeProfit1 = Number((entry - 2 * R).toFixed(5));
           takeProfit2 = Number((entry - 3 * R).toFixed(5));
 
-          // Check if major opposite level (support) lies closer than 2R from entry
+          // INFO: Nearest support is noted as a warning, NOT a blocker
+          let obstacleWarningSell = '';
           if (chartRead.nearestSupport > 0 && chartRead.nearestSupport < entry && chartRead.nearestSupport > takeProfit1) {
-            signal = 'WAIT';
-            // Entry must be high enough retest so that entry >= (Sup + 2*SL)/3
-            const requiredRetest = Number(((chartRead.nearestSupport + 2 * stopLoss) / 3).toFixed(2));
-            waitFor = `Eng yaqin daraja 1:2 dan oldin turibdi (${chartRead.nearestSupport}). 1:2 nisbat chiqishi uchun narx kamida ${requiredRetest} darajasigacha retest qilishi kutilmoqda.`;
+            obstacleWarningSell = `⚠️ Diqqat: eng yaqin qo'llab-quvvatlash darajasi ${chartRead.nearestSupport} — TP1 (${takeProfit1}) ga yetmasdan turibdi. Ehtiyot bo'ling.`;
+          }
+          if (obstacleWarningSell) {
+            waitFor = obstacleWarningSell;
           }
 
-          // Check if structural SL is so wide that TP1 (2R) falls outside visible range extended by 25%
+          // Check if structural SL is so wide that TP1 (2R) falls outside visible range extended by 50%
           const minRange = chartRead.visiblePriceRange.min;
           const maxRange = chartRead.visiblePriceRange.max;
           if (minRange > 0 && maxRange > minRange) {
             const span = maxRange - minRange;
-            const allowedMin = minRange - 0.25 * span;
+            const allowedMin = minRange - 0.50 * span;
             if (takeProfit1 < allowedMin) {
               signal = 'WAIT';
-              waitFor = `Stop-loss juda keng bo'lgani sababli TP1 (1:2 = ${takeProfit1}) grafik shkalasidan (-25%) tashqariga chiqib ketdi.`;
+              waitFor = `Stop-loss juda keng bo'lgani sababli TP1 (1:2 = ${takeProfit1}) grafik shkalasidan (-50%) tashqariga chiqib ketdi.`;
             }
           }
         }
@@ -679,23 +683,35 @@ function assembleFinalPayload(params: {
 
   let { entry, stopLoss, takeProfit1, takeProfit2 } = tradeLevels;
 
-  // 1. Downgrade if verification failed
+  // 1. Downgrade if verification failed — only for critical problems (entry/SL/TP1 mismatch)
+  // TP2 being slightly outside range is acceptable since 3R is naturally far
   if (!verification.approved && signal !== 'WAIT') {
-    signal = 'WAIT';
-    const problemText = verification.problems.length > 0 ? verification.problems.join(', ') : "Darajalar narx shkalasiga mos kelmadi";
-    waitFor = `Auditor tekshiruvidan o'tmadi: ${problemText}`;
+    const criticalProblems = verification.problems.filter(p => {
+      const lower = p.toLowerCase();
+      // Only block for entry, stop-loss, or TP1 issues, NOT for TP2 outside range
+      return !lower.includes('tp2') && !lower.includes('take-profit-2') && !lower.includes('takeprofit2');
+    });
+    if (criticalProblems.length > 0) {
+      signal = 'WAIT';
+      const problemText = criticalProblems.join(', ');
+      waitFor = `Auditor tekshiruvidan o'tmadi: ${problemText}`;
+    }
+    // If only TP2 warnings remain, keep signal but log
+    if (criticalProblems.length === 0 && verification.problems.length > 0) {
+      console.warn(`[TradeIQ] Auditor TP2 ogohlantirishi: ${verification.problems.join(', ')} — signal saqlanmoqda.`);
+    }
   }
 
-  // 2. Visible price range extended by 25% check
+  // 2. Visible price range extended by 50% check (relaxed from 25%)
   const minRange = chartRead.visiblePriceRange.min;
   const maxRange = chartRead.visiblePriceRange.max;
   if (minRange > 0 && maxRange > minRange) {
     const span = maxRange - minRange;
-    const allowedMin = minRange - 0.25 * span;
-    const allowedMax = maxRange + 0.25 * span;
+    const allowedMin = minRange - 0.50 * span;
+    const allowedMax = maxRange + 0.50 * span;
 
     if (entry > 0 && (entry < allowedMin || entry > allowedMax)) {
-      console.warn(`[TradeIQ Validation] Entry ${entry} outside visible range extended by 25% [${allowedMin}, ${allowedMax}]. Adjusting.`);
+      console.warn(`[TradeIQ Validation] Entry ${entry} outside visible range extended by 50% [${allowedMin}, ${allowedMax}]. Adjusting.`);
       entry = chartRead.lastVisiblePrice || minRange + 0.5 * span;
     }
     if (stopLoss > 0 && (stopLoss < allowedMin || stopLoss > allowedMax)) {
